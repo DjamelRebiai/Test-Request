@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nimbus API Explorer | Cloud Architecture TP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0f172a;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --accent-primary: #38bdf8;
+            --accent-secondary: #818cf8;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top right, #1e293b, #0f172a);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Layout */
+        header {
+            padding: 2rem;
+            text-align: center;
+            border-bottom: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(to right, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            width: 100%;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        /* Status Banner */
+        .status-card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .server-info {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            position: relative;
+        }
+
+        .indicator.online { background: var(--success); box-shadow: 0 0 15px var(--success); }
+        .indicator.online::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 2px solid var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .url-display {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-primary);
+            font-size: 0.9rem;
+        }
+
+        /* Explorer Workspace */
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        /* Form Elements */
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 0.5rem;
+            border-radius: 1rem;
+            border: 1px solid var(--glass-border);
+            margin-bottom: 1.5rem;
+            transition: border-color 0.3s;
+        }
+
+        .input-group:focus-within {
+            border-color: var(--accent-primary);
+        }
+
+        select {
+            background: transparent;
+            color: var(--accent-primary);
+            border: none;
+            padding: 0.5rem 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            outline: none;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 0.8rem;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            color: var(--success);
+            font-family: 'JetBrains Mono', monospace;
+            padding: 1.5rem;
+            min-height: 150px;
+            margin-bottom: 1.5rem;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus { border-color: var(--accent-primary); }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+            font-size: 1.1rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(56, 189, 248, 0.4);
+        }
+
+        .btn:active { transform: translateY(0); }
+
+        /* Results Area */
+        .results-panel {
+            margin-top: 2rem;
+            display: none;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        .res-meta {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .status-badge {
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-weight: 600;
+        }
+
+        .status-badge.success { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .status-badge.fail { background: rgba(239, 68, 68, 0.2); color: var(--error); }
+
+        .json-viewer {
+            background: #000;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            border: 1px solid var(--glass-border);
+            max-height: 400px;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 2rem;
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header h1 { font-size: 1.8rem; }
+            .card { padding: 1.5rem; }
+            .input-group { flex-direction: column; }
+            select { border-bottom: 1px solid var(--glass-border); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Nimbus API Explorer</h1>
+        <p style="color: var(--text-dim)">Advanced Server Diagnostics & Web-Request Orchestrator</p>
+    </header>
+
+    <div class="container">
+        <!-- Default Server Monitor -->
+        <div class="status-card">
+            <div class="server-info">
+                <div id="main-indicator" class="indicator"></div>
+                <div>
+                    <div style="font-weight: 600; margin-bottom: 2px;">Core Server Instance</div>
+                    <div class="url-display" id="main-server-url">https://server-simple-py.onrender.com</div>
+                </div>
+            </div>
+            <button class="btn" onclick="checkCoreServer()" style="width: auto; padding: 0.6rem 1.2rem; font-size: 0.9rem;">Test Now</button>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-title">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-primary)"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                    Custom Request Builder
+                </div>
+                
+                <div class="input-group">
+                    <select id="method">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="DELETE">DELETE</option>
+                    </select>
+                    <input type="text" id="target-url" placeholder="https://api.example.com/v1/..." value="https://server-simple-py.onrender.com/api/data">
+                </div>
+
+                <div id="body-section" style="display: none;">
+                    <div style="font-size: 0.9rem; color: var(--text-dim); margin-bottom: 0.5rem;">Request Body (JSON)</div>
+                    <textarea id="req-body" placeholder='{ "key": "value" }'></textarea>
+                </div>
+
+                <button class="btn" id="send-btn" onclick="executeRequest()">
+                    Transmit Request
+                </button>
+
+                <!-- Results Output -->
+                <div id="results" class="results-panel">
+                    <div class="res-meta">
+                        <div id="res-status"></div>
+                        <div id="res-time" style="color: var(--text-dim)"></div>
+                    </div>
+                    <div id="json-output" class="json-viewer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 Nimbus Cloud Solutions | Designed for Advanced PaaS Diagnostics
+    </footer>
+
+    <script>
+        const DOM = {
+            method: document.getElementById('method'),
+            url: document.getElementById('target-url'),
+            bodySection: document.getElementById('body-section'),
+            body: document.getElementById('req-body'),
+            results: document.getElementById('results'),
+            status: document.getElementById('res-status'),
+            time: document.getElementById('res-time'),
+            output: document.getElementById('json-output'),
+            indicator: document.getElementById('main-indicator'),
+            sendBtn: document.getElementById('send-btn')
+        };
+
+        // Toggle Body Textarea
+        DOM.method.addEventListener('change', () => {
+            const hasBody = ['POST', 'PUT', 'PATCH'].includes(DOM.method.value);
+            DOM.bodySection.style.display = hasBody ? 'block' : 'none';
+        });
+
+        async function checkCoreServer() {
+            const url = "https://server-simple-py.onrender.com";
+            try {
+                const start = Date.now();
+                const response = await fetch(url, { mode: 'no-cors' }); // Simple ping
+                DOM.indicator.className = 'indicator online';
+                console.log("Core Server Online");
+            } catch (e) {
+                DOM.indicator.className = 'indicator';
+                console.error("Core Server Offline or unreachable");
+            }
+        }
+
+        async function executeRequest() {
+            const method = DOM.method.value;
+            const url = DOM.url.value;
+            const body = DOM.body.value;
+
+            DOM.results.style.display = 'none';
+            DOM.sendBtn.innerText = "Transmitting...";
+            DOM.sendBtn.disabled = true;
+
+            const startTime = Date.now();
+
+            try {
+                const options = {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' }
+                };
+
+                if (['POST', 'PUT'].includes(method) && body) {
+                    options.body = body;
+                }
+
+                const response = await fetch(url, options);
+                const duration = Date.now() - startTime;
+                
+                const data = await response.json().catch(() => "Non-JSON Response or CORS Block");
+                
+                displayResult(response.status, duration, data);
+            } catch (error) {
+                displayResult('ERR', Date.now() - startTime, { 
+                    error: "Network Error", 
+                    message: error.message,
+                    note: "Ensure target server supports CORS for this request."
+                });
+            } finally {
+                DOM.sendBtn.innerText = "Transmit Request";
+                DOM.sendBtn.disabled = false;
+            }
+        }
+
+        function displayResult(status, time, data) {
+            DOM.results.style.display = 'block';
+            
+            const isSuccess = status >= 200 && status < 300;
+            DOM.status.innerHTML = `<span class="status-badge ${isSuccess ? 'success' : 'fail'}">HTTP ${status}</span>`;
+            DOM.time.innerText = `${time}ms`;
+            
+            DOM.output.innerText = typeof data === 'string' ? data : JSON.stringify(data, null, 4);
+            
+            // Syntax highlight simulation via coloring JSON
+            if (typeof data !== 'string') {
+                const jsonStr = JSON.stringify(data, null, 4);
+                DOM.output.innerHTML = jsonStr
+                    .replace(/"(\w+)":/g, '<span style="color: #38bdf8;">"$1"</span>:')
+                    .replace(/: "(.*)"/g, ': <span style="color: #10b981;">"$1"</span>')
+                    .replace(/: (\d+)/g, ': <span style="color: #f59e0b;">$1</span>');
+            }
+        }
+
+        // Initial check
+        checkCoreServer();
+    </script>
+</body>
+</html>
